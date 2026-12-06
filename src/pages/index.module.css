@@ -1,0 +1,42 @@
+.heroBanner {
+  padding: 4.5rem 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+@media screen and (max-width: 996px) {
+  .heroBanner {
+    padding: 2.5rem 1rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+.features {
+  padding: 3.5rem 0;
+}
+
+.card {
+  height: 100%;
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  background: var(--ifm-card-background-color);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.cardLink {
+  font-weight: 600;
+  margin-top: 0.75rem;
+  display: inline-block;
+}

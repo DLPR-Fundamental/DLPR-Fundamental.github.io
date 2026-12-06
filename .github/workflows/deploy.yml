@@ -1,0 +1,80 @@
+name: Deploy DLPR-Fundamental Site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [dlpr-wiki-updated]
+  schedule:
+    # Daily safety-net rebuild at 03:00 KST (18:00 UTC) in case dispatch PAT expires
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Sync DLPR-Wiki & Build Docusaurus
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Frontend
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Verify DLPR-Wiki has commits
+        run: |
+          if ! git ls-remote --exit-code https://github.com/DLPR-Fundamental/DLPR-Wiki.git HEAD >/dev/null 2>&1; then
+            echo "::error::DLPR-Fundamental/DLPR-Wiki has no commits on main yet. Push DLPR-Wiki first."
+            exit 1
+          fi
+
+      - name: Checkout DLPR-Wiki
+        uses: actions/checkout@v4
+        with:
+          repository: DLPR-Fundamental/DLPR-Wiki
+          path: DLPR-Wiki
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Sync content, typecheck, and build static site
+        working-directory: site
+        env:
+          WIKI_PATH: ${{ github.workspace }}/DLPR-Wiki
+        run: npm run check
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/build
+
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

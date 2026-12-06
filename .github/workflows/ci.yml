@@ -1,0 +1,59 @@
+name: CI — Validate Frontend
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Typecheck & Full Integrated Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Frontend
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Check if DLPR-Wiki remote has commits
+        id: wiki
+        run: |
+          if git ls-remote --exit-code https://github.com/DLPR-Fundamental/DLPR-Wiki.git HEAD >/dev/null 2>&1; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "DLPR-Wiki remote has no commits yet; running Frontend typecheck only."
+          fi
+
+      - name: Checkout DLPR-Wiki
+        if: steps.wiki.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: DLPR-Fundamental/DLPR-Wiki
+          path: DLPR-Wiki
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Run TypeScript typecheck (without DLPR-Wiki)
+        if: steps.wiki.outputs.ready != 'true'
+        working-directory: site
+        run: npm run typecheck
+
+      - name: Sync DLPR-Wiki, typecheck, and build
+        if: steps.wiki.outputs.ready == 'true'
+        working-directory: site
+        env:
+          WIKI_PATH: ${{ github.workspace }}/DLPR-Wiki
+        run: npm run check

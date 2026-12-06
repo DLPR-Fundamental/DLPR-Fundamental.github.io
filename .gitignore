@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Production build & Docusaurus cache
+/build
+/.docusaurus
+/.cache-loader
+
+# Synced content from DLPR-Wiki & generated AI corpus (never commit here)
+/docs
+/blog
+/static/llms.txt
+/static/llms-full.txt
+
+# Environment & local overrides
+.env
+.env.*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
